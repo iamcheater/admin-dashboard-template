@@ -35,10 +35,10 @@ export type ExampleContentDialog =
   (typeof EXAMPLE_CONTENT_DIALOG)[keyof typeof EXAMPLE_CONTENT_DIALOG];
 
 export const EXAMPLE_CONTENT_COLUMN_WIDTH = {
-  TITLE: "35%",
-  POSITION: "13%",
-  STATUS: "17%",
-  UPDATED: "23%",
+  TITLE: "32%",
+  POSITION: "12%",
+  STATUS: "14%",
+  UPDATED: "24%",
 } as const;
 
 export const CONTACT_REQUESTS_PAGE_SIZE = 20;
