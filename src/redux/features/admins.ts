@@ -2,9 +2,8 @@ import { createSlice } from "@reduxjs/toolkit";
 import type { AdminUserDto, PaginationMetaDto } from "../../api/types";
 import {
   deleteAdmin,
-  inviteAdmin,
+  createAdmin,
   listAdmins,
-  updateAdminRole,
 } from "../actions/admins";
 
 interface AdminsState {
@@ -12,9 +11,8 @@ interface AdminsState {
   meta: PaginationMetaDto | null;
   listError: string | null;
   listLoading: boolean;
-  inviteLoading: boolean;
+  createLoading: boolean;
   deleteLoading: boolean;
-  updateRoleLoading: boolean;
 }
 
 const initialState: AdminsState = {
@@ -22,9 +20,8 @@ const initialState: AdminsState = {
   meta: null,
   listError: null,
   listLoading: false,
-  inviteLoading: false,
+  createLoading: false,
   deleteLoading: false,
-  updateRoleLoading: false,
 };
 
 export const adminsSlice = createSlice({
@@ -49,14 +46,14 @@ export const adminsSlice = createSlice({
       });
 
     builder
-      .addCase(inviteAdmin.pending, (state) => {
-        state.inviteLoading = true;
+      .addCase(createAdmin.pending, (state) => {
+        state.createLoading = true;
       })
-      .addCase(inviteAdmin.fulfilled, (state) => {
-        state.inviteLoading = false;
+      .addCase(createAdmin.fulfilled, (state) => {
+        state.createLoading = false;
       })
-      .addCase(inviteAdmin.rejected, (state) => {
-        state.inviteLoading = false;
+      .addCase(createAdmin.rejected, (state) => {
+        state.createLoading = false;
       });
 
     builder
@@ -68,17 +65,6 @@ export const adminsSlice = createSlice({
       })
       .addCase(deleteAdmin.rejected, (state) => {
         state.deleteLoading = false;
-      });
-
-    builder
-      .addCase(updateAdminRole.pending, (state) => {
-        state.updateRoleLoading = true;
-      })
-      .addCase(updateAdminRole.fulfilled, (state) => {
-        state.updateRoleLoading = false;
-      })
-      .addCase(updateAdminRole.rejected, (state) => {
-        state.updateRoleLoading = false;
       });
   },
 });

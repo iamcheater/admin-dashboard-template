@@ -14,9 +14,9 @@ themes.
 - **App shell:** a responsive sidebar that only shows what the admin's role allows, a
   light/dark switch that starts from the OS setting, an English/Armenian switch (dates
   included), and route guards that explain instead of showing a blank 403.
-- **A reference feature:** `/admins` (search, sort, pagination, row menu, create and
-  delete modals) and `/account` (edit name, change password, sign out). Copy these
-  when you build a new screen.
+- **Working screens:** `/admins`, `/account`, `/example-content` (translated text, image
+  upload, create, edit, delete), and `/contact-requests` (the website's form submissions,
+  with filters and a detail panel). Copy the last two when you build a new screen.
 - **A component kit:** buttons, fields, dropdowns, a date picker, tables, modals, side
   panels, toasts, a field for text in several content languages (plain or rich text),
   an image upload that sends files straight to storage, and more, all with keyboard
@@ -75,19 +75,16 @@ All three files are gitignored; `.env.example` is the committed list of keys. Vi
 reads `.env.local`. The other two hold the develop and production values you enter into
 Vercel (see **Deploying**).
 
-Set `VITE_API_BASE_URL` in `.env.local` to your API, for example
-`http://localhost:3000`. The backend needs:
+The dashboard is built for `backend-template`, which runs on `http://localhost:3060`, the
+default `VITE_API_BASE_URL`. In the backend's environment, set:
 
-- The auth and admin endpoints listed in `src/api/iam.ts` (`/auth/login`, `/auth/me`,
-  `/auth/forgot-password`, `/auth/reset-password`, `/auth/reset-password/check`,
-  `/auth/change-password`, `/admins`).
-- A JWT whose payload has `sub`, `isSuperAdmin`, `permissions`, and `exp`.
-- This app's origin in its CORS allow-list. When it is missing, the app says
+- `CORS_ORIGINS`: include this app's origin. When it is missing, the app says
   "Cannot reach the API", the same as when the backend is down. Check the browser
   console for a CORS error first.
-- Password-reset emails that link to `<your-app-url>/reset-password?token=…`.
-- For image uploads: `POST /media/presign` (see `src/api/media.ts`), and a storage
-  bucket whose CORS rules allow `PUT` from this app's origin. Without that rule the
+- `ADMIN_DASHBOARD_URL`: this app's address, used in password-reset emails and
+  notifications.
+- For image uploads: the AWS variables, and a storage bucket whose CORS rules allow `PUT`
+  from this app's origin. Without that rule the
   upload fails with "Cannot reach the file storage".
 
 Sign in at http://localhost:5173/login. Signed-in admins land on their first screen as
@@ -114,12 +111,12 @@ under **Adding a screen**. In short, for a new backend module:
    DTOs and enums in `src/api/types.ts`.
 2. **State:** add thunks in `src/redux/actions/<module>.ts` and a slice in
    `src/redux/features/<module>.ts`, then register the slice in `src/redux/store.ts`.
-3. **Page:** copy `src/pages/AdminsPage.tsx` as a starting point. Put text in both
+3. **Page:** copy `src/pages/ExampleContentPage.tsx` as a starting point. Put text in both
    `src/i18n/en.json` and `src/i18n/hy.json` (the build fails if one is missing a key),
    and numbers in `src/pages/constants.ts`.
 4. **Route and nav:** add the route in `src/App.tsx` and the sidebar entry in
-   `src/components/nav.ts`, with the same permission gate the backend uses.
-5. **Check:** run `npm run build && npm run lint`, then try the screen against the
+   `src/components/nav.ts`, with the same role gate the backend uses.
+5. **Check:** run `npm run build && npm run lint && npm test`, then try the screen against the
    backend.
 
 Before writing a new component, check the showcase. The kit probably has it already.
@@ -131,9 +128,10 @@ Before writing a new component, check the showcase. The kit probably has it alre
 | `npm run dev` | Dev server on http://localhost:5173, with the showcase |
 | `npm run build` | Type-checks (`tsc -b`) and builds to `dist/` |
 | `npm run lint` | ESLint |
+| `npm test` | The unit tests (Vitest) |
 | `npm run preview` | Serves the production build locally |
 
-There is no test suite. `build` and `lint` are the automated checks, and both must pass.
+`build`, `lint`, and `test` are the automated checks, and all must pass.
 
 ## Deploying
 
@@ -148,7 +146,7 @@ preview URLs. `VITE_` values are baked in at build time, so after changing one i
 Vercel, redeploy. `vercel.json` sends every path to `index.html` so client routes
 survive a reload.
 
-GitHub Actions runs `npm run lint` and `npm run build` on every pull request and on
+GitHub Actions runs `npm run lint`, `npm test`, and `npm run build` on every pull request and on
 pushes to `main` and `develop`.
 
 Anything starting with `VITE_` ends up in the public bundle. Never put a secret there.

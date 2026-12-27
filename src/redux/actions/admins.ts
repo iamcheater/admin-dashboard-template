@@ -1,13 +1,12 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import {
   deleteAdmin as deleteAdminApi,
-  inviteAdmin as inviteAdminApi,
+  createAdmin as createAdminApi,
   listAdmins as listAdminsApi,
-  updateAdminRole as updateAdminRoleApi,
   type AdminsQuery,
-  type InviteAdminBody,
+  type CreateAdminBody,
 } from "../../api/iam";
-import type { AdminRole, AdminUserDto, PaginatedDto } from "../../api/types";
+import type { AdminUserDto, PaginatedDto } from "../../api/types";
 import { toRejectValue, type RejectValue } from "../types";
 
 export const listAdmins = createAsyncThunk<
@@ -22,13 +21,13 @@ export const listAdmins = createAsyncThunk<
   }
 });
 
-export const inviteAdmin = createAsyncThunk<
+export const createAdmin = createAsyncThunk<
   AdminUserDto,
-  InviteAdminBody,
+  CreateAdminBody,
   { rejectValue: RejectValue }
->("admins/invite", async (body, { rejectWithValue }) => {
+>("admins/create", async (body, { rejectWithValue }) => {
   try {
-    return await inviteAdminApi(body);
+    return await createAdminApi(body);
   } catch (error) {
     return rejectWithValue(toRejectValue(error));
   }
@@ -36,23 +35,11 @@ export const inviteAdmin = createAsyncThunk<
 
 export const deleteAdmin = createAsyncThunk<
   void,
-  string,
+  number,
   { rejectValue: RejectValue }
 >("admins/delete", async (id, { rejectWithValue }) => {
   try {
     await deleteAdminApi(id);
-  } catch (error) {
-    return rejectWithValue(toRejectValue(error));
-  }
-});
-
-export const updateAdminRole = createAsyncThunk<
-  AdminUserDto,
-  { id: string; role: AdminRole },
-  { rejectValue: RejectValue }
->("admins/updateRole", async ({ id, role }, { rejectWithValue }) => {
-  try {
-    return await updateAdminRoleApi(id, role);
   } catch (error) {
     return rejectWithValue(toRejectValue(error));
   }

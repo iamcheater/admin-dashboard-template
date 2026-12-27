@@ -28,7 +28,7 @@ import {
 } from "./constants";
 
 interface NameForm {
-  fullName: string;
+  name: string;
 }
 
 interface PasswordForm {
@@ -40,7 +40,6 @@ interface PasswordForm {
 export function AccountPage() {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.authReducer.user);
-  const claims = useAppSelector((state) => state.authReducer.claims);
   const isChangingPassword = useAppSelector(
     (state) => state.authReducer.changePasswordLoading,
   );
@@ -55,7 +54,7 @@ export function AccountPage() {
 
   const nameForm = useForm<NameForm>({
     mode: "onTouched",
-    defaultValues: { fullName: "" },
+    defaultValues: { name: "" },
   });
 
   const passwordForm = useForm<PasswordForm>({
@@ -79,7 +78,7 @@ export function AccountPage() {
   const closeDialog = () => setDialog(null);
 
   const openNameDialog = () => {
-    nameForm.reset({ fullName: user?.fullName ?? "" });
+    nameForm.reset({ name: user?.name ?? "" });
     setDialog(ACCOUNT_DIALOG.NAME);
   };
 
@@ -88,9 +87,9 @@ export function AccountPage() {
     setDialog(ACCOUNT_DIALOG.PASSWORD);
   };
 
-  const onSaveName = async ({ fullName }: NameForm) => {
+  const onSaveName = async ({ name }: NameForm) => {
     try {
-      await dispatch(updateAccount(fullName)).unwrap();
+      await dispatch(updateAccount(name)).unwrap();
       notifySuccess(text.account.nameChanged);
       closeDialog();
     } catch (error) {
@@ -161,9 +160,9 @@ export function AccountPage() {
 
           <div className="panel__body account__facts">
             <div className="account__fact">
-              <div className="account__fact-label">{text.account.fullName}</div>
+              <div className="account__fact-label">{text.account.name}</div>
               <div className="account__fact-value">
-                <span>{user.fullName ?? text.common.empty}</span>
+                <span>{user.name ?? text.common.empty}</span>
                 <button
                   type="button"
                   className="icon-button"
@@ -185,7 +184,7 @@ export function AccountPage() {
               <div className="account__fact-label">{text.account.role}</div>
               <div className="account__fact-value">
                 <span className="account__role">
-                  {formatAdminRole(user, Boolean(claims?.isSuperAdmin))}
+                  {formatAdminRole(user)}
                 </span>
               </div>
             </div>
@@ -230,15 +229,15 @@ export function AccountPage() {
             noValidate
           >
             <TextField
-              id="fullName"
+              id="name"
               required
-              label={text.account.fullName}
+              label={text.account.name}
               error={
-                nameTouched.fullName ? nameErrors.fullName?.message : undefined
+                nameTouched.name ? nameErrors.name?.message : undefined
               }
               autoFocus
-              maxLength={FIELD_LIMITS.fullNameMax}
-              {...nameForm.register("fullName", {
+              maxLength={FIELD_LIMITS.nameMax}
+              {...nameForm.register("name", {
                 required: text.validation.required,
                 setValueAs: (value: string) => value.trim(),
               })}

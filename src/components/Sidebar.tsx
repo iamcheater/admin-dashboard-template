@@ -79,7 +79,7 @@ export function Sidebar({
               {user?.email ?? text.common.signedIn}
             </span>
             <span className="sidebar__role">
-              {formatAdminRole(user, Boolean(claims?.isSuperAdmin))}
+              {formatAdminRole(user)}
             </span>
           </NavLink>
           <NavLink

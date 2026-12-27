@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import type { Permission } from "../api/types";
-import { grants } from "../auth/session";
+import { isSuperAdmin } from "../auth/session";
 import { text } from "../i18n";
 import { PATHNAMES } from "../lib/constants";
 import { useAppSelector } from "../redux/store";
@@ -21,7 +20,7 @@ export function RequireAuth() {
       <Navigate
         to={PATHNAMES.LOGIN}
         replace
-        state={{ from: location.pathname }}
+        state={{ from: `${location.pathname}${location.search}` }}
       />
     );
   }
@@ -29,34 +28,10 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-export function RequirePermission({
-  permission,
-  children,
-}: {
-  permission: Permission;
-  children: ReactNode;
-}) {
-  const claims = useAppSelector((state) => state.authReducer.claims);
-
-  if (!grants(claims, permission)) {
-    return (
-      <>
-        <PageHeader title={text.guards.notAvailableTitle} />
-        <Alert tone="warning">
-          {text.guards.missingPermissionLead} <code>{permission}</code>
-          {text.guards.missingPermissionTail}
-        </Alert>
-      </>
-    );
-  }
-
-  return children;
-}
-
 export function RequireSuperAdmin({ children }: { children: ReactNode }) {
   const claims = useAppSelector((state) => state.authReducer.claims);
 
-  if (!claims?.isSuperAdmin) {
+  if (!isSuperAdmin(claims)) {
     return (
       <>
         <PageHeader title={text.guards.notAvailableTitle} />

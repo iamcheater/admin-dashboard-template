@@ -321,7 +321,7 @@ export function ModalsPage() {
           subtitle={copy.panel.subtitle}
           onClose={() => setIsPanelOpen(false)}
         >
-          <dl className="showcase-facts">
+          <dl className="facts">
             <dt>{columns.email}</dt>
             <dd>{panelRecord.email}</dd>
             <dt>{columns.role}</dt>

@@ -1,14 +1,7 @@
 import { useEffect, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { FIELD_LIMITS } from "../api/constants";
-import {
-  ADMIN_ROLES,
-  ADMIN_ROLE_LABELS,
-  ADMINS_SORT_BY,
-  type AdminRole,
-  type AdminUserDto,
-} from "../api/types";
-import { Dropdown } from "../components/Dropdown";
+import { ADMIN_ROLE, type AdminUserDto } from "../api/types";
 import { Modal } from "../components/Modal";
 import { MODAL_SIZE } from "../components/constants";
 import { PageActions } from "../components/PageActions";
@@ -16,28 +9,25 @@ import { PageHeader } from "../components/PageHeader";
 import { Pagination } from "../components/Pagination";
 import { Table, type Column } from "../components/Table";
 import { TrashIcon } from "../components/icons";
-import { Button, Field, PasswordField, TextField } from "../components/ui";
+import { Button, PasswordField, TextField } from "../components/ui";
 import { usePageActionParams } from "../hooks/usePageActionParams";
 import { usePageParam } from "../hooks/usePageParam";
-import { useSortParams } from "../hooks/useSortParams";
 import { format, text } from "../i18n";
 import { FIRST_PAGE, REGEX_PATTERN } from "../lib/constants";
-import { formatDateTime } from "../lib/format";
+import { formatAdminRole, formatDateTime } from "../lib/format";
 import {
   describeNewPasswordProblem,
   passwordComplexityHint,
 } from "../lib/password";
 import { notifyFailure, notifySuccess } from "../lib/toast";
 import {
+  createAdmin,
   deleteAdmin,
-  inviteAdmin,
   listAdmins,
-  updateAdminRole,
 } from "../redux/actions/admins";
 import { useAppDispatch, useAppSelector } from "../redux/store";
 import {
   ADMINS_COLUMN_WIDTH,
-  ADMINS_DEFAULT_SORT_BY,
   ADMINS_PAGE_SIZE,
   ADMIN_DIALOG,
   type AdminDialog,
@@ -45,20 +35,9 @@ import {
 
 interface InviteForm {
   email: string;
-  fullName: string;
+  name: string;
   password: string;
-  role: AdminRole;
 }
-
-const ADMIN_ROLE_OPTIONS = ADMIN_ROLES.map((role) => ({
-  value: role,
-  label: ADMIN_ROLE_LABELS[role],
-}));
-
-const SUPER_ADMIN_ROLE_VALUE = "SUPER_ADMIN";
-const SUPER_ADMIN_ROLE_OPTIONS = [
-  { value: SUPER_ADMIN_ROLE_VALUE, label: text.common.superAdmin },
-];
 
 export function AdminsPage() {
   const dispatch = useAppDispatch();
@@ -69,37 +48,24 @@ export function AdminsPage() {
     (state) => state.adminsReducer.listLoading,
   );
   const isInviting = useAppSelector(
-    (state) => state.adminsReducer.inviteLoading,
+    (state) => state.adminsReducer.createLoading,
   );
   const isDeleting = useAppSelector(
     (state) => state.adminsReducer.deleteLoading,
   );
-  const isUpdatingRole = useAppSelector(
-    (state) => state.adminsReducer.updateRoleLoading,
-  );
-
   const { page, setPage } = usePageParam();
   const { searchTerm } = usePageActionParams();
-  const { sortBy, sortOrder } = useSortParams(
-    ADMINS_DEFAULT_SORT_BY,
-    Object.values(ADMINS_SORT_BY),
-  );
 
   const [reloadCount, setReloadCount] = useState(0);
   const [dialog, setDialog] = useState<AdminDialog | null>(null);
   const [target, setTarget] = useState<AdminUserDto | null>(null);
-  const [pendingRole, setPendingRole] = useState<{
-    admin: AdminUserDto;
-    role: AdminRole;
-  } | null>(null);
 
   const inviteForm = useForm<InviteForm>({
     mode: "onTouched",
     defaultValues: {
       email: "",
-      fullName: "",
+      name: "",
       password: "",
-      role: ADMIN_ROLES[0],
     },
   });
   const {
@@ -107,30 +73,22 @@ export function AdminsPage() {
     touchedFields: inviteTouched,
     isValid: isInviteValid,
   } = inviteForm.formState;
-  const inviteRole = useWatch({
-    control: inviteForm.control,
-    name: "role",
-    defaultValue: ADMIN_ROLES[0],
-  });
 
   useEffect(() => {
     const promise = dispatch(
       listAdmins({
         page,
-        limit: ADMINS_PAGE_SIZE,
+        take: ADMINS_PAGE_SIZE,
         search: searchTerm,
-        sortBy,
-        sortOrder,
       }),
     );
 
     return () => promise.abort();
-  }, [dispatch, page, searchTerm, sortBy, sortOrder, reloadCount]);
+  }, [dispatch, page, searchTerm, reloadCount]);
 
   const closeDialog = () => {
     setDialog(null);
     setTarget(null);
-    setPendingRole(null);
   };
 
   const reload = () => setReloadCount((count) => count + 1);
@@ -145,20 +103,13 @@ export function AdminsPage() {
     setDialog(ADMIN_DIALOG.DELETE);
   };
 
-  const openChangeRole = (admin: AdminUserDto, role: AdminRole) => {
-    if (role === admin.adminRole) return;
-    setPendingRole({ admin, role });
-    setDialog(ADMIN_DIALOG.CHANGE_ROLE);
-  };
-
-  const onInvite = async ({ email, fullName, password, role }: InviteForm) => {
+  const onInvite = async ({ email, name, password }: InviteForm) => {
     try {
       await dispatch(
-        inviteAdmin({
+        createAdmin({
           email,
           password,
-          fullName: fullName || undefined,
-          role,
+          name: name || undefined,
         }),
       ).unwrap();
       notifySuccess(format(text.admins.invite.done, { email }));
@@ -170,31 +121,10 @@ export function AdminsPage() {
     }
   };
 
-  const onConfirmChangeRole = async () => {
-    if (!pendingRole) return;
-
-    const { admin, role } = pendingRole;
-    const name = admin.fullName ?? admin.email;
-
-    try {
-      await dispatch(updateAdminRole({ id: admin.id, role })).unwrap();
-      notifySuccess(
-        format(text.admins.changeRole.done, {
-          name,
-          role: ADMIN_ROLE_LABELS[role],
-        }),
-      );
-      closeDialog();
-      reload();
-    } catch (error) {
-      notifyFailure(error, text.admins.changeRole.failed);
-    }
-  };
-
   const onDelete = async () => {
     if (!target) return;
 
-    const name = target.fullName ?? target.email;
+    const name = target.name ?? target.email;
 
     try {
       await dispatch(deleteAdmin(target.id)).unwrap();
@@ -209,50 +139,30 @@ export function AdminsPage() {
 
   const columns: Column<AdminUserDto>[] = [
     {
-      key: ADMINS_SORT_BY.FULL_NAME,
+      key: "name",
       width: ADMINS_COLUMN_WIDTH.NAME,
       header: text.admins.columns.name,
-      sortable: true,
-      render: (admin) => admin.fullName ?? text.common.empty,
+      render: (admin) => admin.name ?? text.common.empty,
     },
     {
-      key: ADMINS_SORT_BY.EMAIL,
+      key: "email",
       width: ADMINS_COLUMN_WIDTH.EMAIL,
       header: text.admins.columns.email,
-      sortable: true,
       render: (admin) => admin.email,
     },
     {
       key: "role",
       width: ADMINS_COLUMN_WIDTH.ROLE,
       header: text.admins.columns.role,
-      render: (admin) =>
-        admin.isSuperAdmin ? (
-          <Dropdown
-            label={text.admins.columns.role}
-            options={SUPER_ADMIN_ROLE_OPTIONS}
-            value={SUPER_ADMIN_ROLE_VALUE}
-            disabled
-            onChange={() => {}}
-          />
-        ) : (
-          <Dropdown
-            label={text.admins.columns.role}
-            options={ADMIN_ROLE_OPTIONS}
-            value={admin.adminRole}
-            onChange={(next) => openChangeRole(admin, next as AdminRole)}
-          />
-        ),
+      render: (admin) => formatAdminRole(admin),
     },
     {
-      key: ADMINS_SORT_BY.CREATED_AT,
+      key: "createdAt",
       width: ADMINS_COLUMN_WIDTH.CREATED,
       header: text.admins.columns.created,
-      sortable: true,
       render: (admin) => formatDateTime(admin.createdAt),
     },
   ];
-
 
   return (
     <div className="page-stack">
@@ -271,8 +181,7 @@ export function AdminsPage() {
       <Table
         columns={columns}
         rows={admins}
-        getRowKey={(admin) => admin.id}
-        defaultSortBy={ADMINS_DEFAULT_SORT_BY}
+        getRowKey={(admin) => String(admin.id)}
         isLoading={isListLoading}
         error={listError}
         emptyMessage={
@@ -281,7 +190,7 @@ export function AdminsPage() {
             : text.admins.empty
         }
         actions={(admin) =>
-          admin.isSuperAdmin
+          admin.role === ADMIN_ROLE.SUPER_ADMIN
             ? []
             : [
                 {
@@ -294,7 +203,7 @@ export function AdminsPage() {
         }
       />
 
-      <Pagination totalPages={meta?.totalPages ?? 0} />
+      <Pagination totalPages={meta?.pageCount ?? 0} />
 
       {dialog === ADMIN_DIALOG.INVITE && (
         <Modal
@@ -332,31 +241,18 @@ export function AdminsPage() {
                 />
 
                 <TextField
-                  id="invite-full-name"
-                  label={text.admins.invite.fullName}
+                  id="invite-name"
+                  label={text.admins.invite.name}
                   error={
-                    inviteTouched.fullName
-                      ? inviteErrors.fullName?.message
+                    inviteTouched.name
+                      ? inviteErrors.name?.message
                       : undefined
                   }
-                  maxLength={FIELD_LIMITS.fullNameMax}
-                  {...inviteForm.register("fullName", {
+                  maxLength={FIELD_LIMITS.nameMax}
+                  {...inviteForm.register("name", {
                     setValueAs: (value: string) => value.trim(),
                   })}
                 />
-
-                <Field label={text.admins.invite.role} hint={text.admins.invite.roleHint}>
-                  <Dropdown
-                    label={text.admins.invite.role}
-                    options={ADMIN_ROLE_OPTIONS}
-                    value={inviteRole}
-                    onChange={(next) =>
-                      inviteForm.setValue("role", next as AdminRole, {
-                        shouldDirty: true,
-                      })
-                    }
-                  />
-                </Field>
 
                 <PasswordField
                   id="invite-password"
@@ -405,7 +301,7 @@ export function AdminsPage() {
           tone="danger"
           title={text.admins.remove.title}
           description={format(text.admins.remove.description, {
-            name: target.fullName ?? target.email,
+            name: target.name ?? target.email,
           })}
           onClose={closeDialog}
         >
@@ -428,33 +324,6 @@ export function AdminsPage() {
         </Modal>
       )}
 
-      {dialog === ADMIN_DIALOG.CHANGE_ROLE && pendingRole && (
-        <Modal
-          title={text.admins.changeRole.title}
-          description={format(text.admins.changeRole.description, {
-            name: pendingRole.admin.fullName ?? pendingRole.admin.email,
-            role: ADMIN_ROLE_LABELS[pendingRole.role],
-          })}
-          onClose={closeDialog}
-        >
-          <div className="modal-actions">
-            <Button
-              variant="outline"
-              onClick={closeDialog}
-              disabled={isUpdatingRole}
-            >
-              {text.common.cancel}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => void onConfirmChangeRole()}
-              disabled={isUpdatingRole}
-            >
-              {text.admins.changeRole.submit}
-            </Button>
-          </div>
-        </Modal>
-      )}
     </div>
   );
 }

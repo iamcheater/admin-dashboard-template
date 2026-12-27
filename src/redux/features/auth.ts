@@ -92,8 +92,7 @@ export const authSlice = createSlice({
       .addCase(changePassword.pending, (state) => {
         state.changePasswordLoading = true;
       })
-      .addCase(changePassword.fulfilled, (state, { payload }) => {
-        state.claims = payload;
+      .addCase(changePassword.fulfilled, (state) => {
         state.changePasswordLoading = false;
       })
       .addCase(changePassword.rejected, (state) => {

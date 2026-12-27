@@ -7,26 +7,27 @@ export const HTTP_STATUS = {
   UNAUTHORIZED: 401,
 } as const;
 
+export const LANGUAGE_HEADER = "x-language";
+
 export const ABORT_ERROR_NAME = "AbortError";
 
 export const FIELD_LIMITS = {
-  fullNameMax: 255,
+  nameMax: 255,
   searchMax: 100,
   passwordMin: 8,
   passwordMax: 128,
   contentTitleMax: 200,
   contentTextMax: 5000,
+  positionMax: 100000,
 } as const;
 
-export const DEFAULT_API_BASE_URL = "http://localhost:3000";
+export const DEFAULT_API_BASE_URL = "http://localhost:3060";
 
 export const BYTES_PER_KILOBYTE = 1024;
 export const BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 
 export const UPLOAD_PURPOSE = {
-  AVATAR: "avatar",
-  COVER: "cover",
-  CONTENT: "content",
+  EXAMPLE_IMAGE: "example-image",
 } as const;
 
 export type UploadPurpose =
@@ -40,15 +41,7 @@ export interface MediaLimits {
 }
 
 export const MEDIA_LIMITS: Record<UploadPurpose, MediaLimits> = {
-  [UPLOAD_PURPOSE.AVATAR]: {
-    contentTypes: IMAGE_CONTENT_TYPES,
-    maxBytes: 5 * BYTES_PER_MEGABYTE,
-  },
-  [UPLOAD_PURPOSE.COVER]: {
-    contentTypes: IMAGE_CONTENT_TYPES,
-    maxBytes: 10 * BYTES_PER_MEGABYTE,
-  },
-  [UPLOAD_PURPOSE.CONTENT]: {
+  [UPLOAD_PURPOSE.EXAMPLE_IMAGE]: {
     contentTypes: IMAGE_CONTENT_TYPES,
     maxBytes: 10 * BYTES_PER_MEGABYTE,
   },

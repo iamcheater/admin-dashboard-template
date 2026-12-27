@@ -1,59 +1,46 @@
 import { text } from "../i18n";
+import type { SortOrder } from "../lib/constants";
 
-export const PERMISSIONS = [
-  "ADMINS_INVITE",
-  "ADMINS_MANAGE",
-  "ROLES_MANAGE",
-] as const;
+export const ADMIN_ROLE = {
+  ADMIN: "admin",
+  SUPER_ADMIN: "super_admin",
+} as const;
 
-export type Permission = (typeof PERMISSIONS)[number];
-
-export const PERMISSION_LABELS: Record<Permission, string> =
-  text.domain.permissions;
-
-export const ADMIN_ROLES = ["ADMIN", "MANAGER"] as const;
-
-export type AdminRole = (typeof ADMIN_ROLES)[number];
+export type AdminRole = (typeof ADMIN_ROLE)[keyof typeof ADMIN_ROLE];
 
 export const ADMIN_ROLE_LABELS: Record<AdminRole, string> =
   text.domain.adminRoles;
 
-export const ADMINS_SORT_BY = {
-  CREATED_AT: "createdAt",
-  EMAIL: "email",
-  FULL_NAME: "fullName",
-} as const;
+export const SUBMISSION_LANGUAGES = ["hy", "en", "ru"] as const;
 
-export type AdminsSortBy = (typeof ADMINS_SORT_BY)[keyof typeof ADMINS_SORT_BY];
-
-export interface RoleDto {
-  id: string;
-  name: string;
-  permissions: Permission[];
-  createdAt: string;
-}
+export type SubmissionLanguage = (typeof SUBMISSION_LANGUAGES)[number];
 
 export interface AdminUserDto {
-  id: string;
+  id: number;
   email: string;
-  fullName: string | null;
-  isSuperAdmin: boolean;
-  adminRole: AdminRole;
-  role: RoleDto | null;
-  invitedBy: string | null;
+  name: string | null;
+  role: AdminRole;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface LoginResponseDto {
   accessToken: string;
-  expiresIn: string;
+}
+
+export interface PageQuery {
+  page?: number;
+  take?: number;
+  order?: SortOrder;
 }
 
 export interface PaginationMetaDto {
-  total: number;
   page: number;
-  limit: number;
-  totalPages: number;
+  take: number;
+  itemCount: number;
+  pageCount: number;
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
 }
 
 export interface PaginatedDto<T> {
@@ -75,4 +62,29 @@ export interface PresignedUploadDto {
 
 export interface UploadedMedia {
   key: string;
+}
+
+export interface ExampleContentDto {
+  id: number;
+  title: TranslatedText;
+  description: TranslatedText | null;
+  imageKey: string | null;
+  imageUrl: string | null;
+  position: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContactRequestDto {
+  id: number;
+  name: string;
+  phone: string;
+  email: string | null;
+  message: string;
+  language: SubmissionLanguage;
+  sourcePage: string;
+  pageUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

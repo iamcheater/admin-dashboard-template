@@ -59,27 +59,23 @@ export const updateAccount = createAsyncThunk<
   AdminUserDto,
   string,
   { rejectValue: RejectValue }
->("auth/updateAccount", async (fullName, { rejectWithValue }) => {
+>("auth/updateAccount", async (name, { rejectWithValue }) => {
   try {
-    return await updateAccountApi(fullName);
+    return await updateAccountApi(name);
   } catch (error) {
     return rejectWithValue(toRejectValue(error));
   }
 });
 
 export const changePassword = createAsyncThunk<
-  TokenClaims,
+  void,
   { currentPassword: string; newPassword: string },
   { rejectValue: RejectValue }
 >(
   "auth/changePassword",
   async ({ currentPassword, newPassword }, { rejectWithValue }) => {
     try {
-      const { accessToken } = await changePasswordApi(
-        currentPassword,
-        newPassword,
-      );
-      return applyToken(accessToken);
+      await changePasswordApi(currentPassword, newPassword);
     } catch (error) {
       return rejectWithValue(toRejectValue(error));
     }

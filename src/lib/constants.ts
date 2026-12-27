@@ -7,6 +7,8 @@ export const PATHNAMES = {
   RESET_PASSWORD: "/reset-password",
 
   DASHBOARD: "/dashboard",
+  EXAMPLE_CONTENT: "/example-content",
+  CONTACT_REQUESTS: "/contact-requests",
   ADMINS: "/admins",
   ACCOUNT: "/account",
 } as const;
@@ -100,6 +102,9 @@ export const PAGE_SEARCH_PARAM = "page";
 export const SEARCH_SEARCH_PARAM = "search";
 export const VIEW_SEARCH_PARAM = "view";
 export const RESET_TOKEN_SEARCH_PARAM = "token";
+export const LANGUAGE_SEARCH_PARAM = "language";
+export const CREATED_FROM_SEARCH_PARAM = "from";
+export const CREATED_TO_SEARCH_PARAM = "to";
 export const TOGGLE_ON = "true";
 export const SEARCH_DEBOUNCE_MS = 400;
 export const SORT_BY_SEARCH_PARAM = "sortBy";

@@ -42,7 +42,7 @@
       "items": [
         "Sign in, forgot password, and reset password from an emailed link.",
         "A responsive shell: a sidebar that shows only what the admin's role allows, a light and dark switch, and route guards that explain instead of showing a blank 403.",
-        "A reference feature to copy: /admins (search, sort, pagination, row menu, modals) and /account (name, password, sign out).",
+        "Screens to copy: /example-content (translated text, image upload, create, edit, delete) and /contact-requests (filters and a detail panel).",
         "A component kit — buttons, fields, dropdowns, a date picker, tables, modals, side panels, toasts — keyboard-complete and themed."
       ]
     },
@@ -119,10 +119,9 @@
           "cp .env.example .env.prod"
         ],
         "needs": [
-          "The auth and admin endpoints listed in src/api/iam.ts.",
-          "A JWT whose payload has sub, isSuperAdmin, permissions, and exp.",
+          "backend-template running on localhost:3060, or your own backend with the same routes.",
           "This app's origin in the backend's CORS allow-list — otherwise the app says \"Cannot reach the API\".",
-          "For image uploads, POST /media/presign and a storage bucket whose CORS rules allow PUT from this origin.",
+          "For image uploads, the AWS settings in the backend and a storage bucket whose CORS rules allow PUT from this origin.",
           "Password-reset emails that link to /reset-password?token=…"
         ]
       },
@@ -137,8 +136,8 @@
       "steps": [
         "API — src/api/<module>.ts with one function per endpoint; mirror DTOs and enums in src/api/types.ts.",
         "State — thunks in src/redux/actions/, a slice in src/redux/features/, registered in store.ts.",
-        "Page — copy src/pages/AdminsPage.tsx; text goes in both src/i18n/en.json and hy.json, numbers in src/pages/constants.ts.",
-        "Route and nav — App.tsx and components/nav.ts, with the same permission gate the backend uses.",
+        "Page — copy src/pages/ExampleContentPage.tsx; text goes in both src/i18n/en.json and hy.json, numbers in src/pages/constants.ts.",
+        "Route and nav — App.tsx and components/nav.ts, with the same role gate the backend uses.",
         "Check — npm run build && npm run lint, then try it against the backend."
       ],
       "tip": "Before writing a new component, look through the showcase — the kit probably has it."
@@ -400,7 +399,7 @@
     "description": "The Table component in every shape a list screen uses. Sorting, search, and paging live in the URL, so every view here is linkable.",
     "list": {
       "title": "List screen",
-      "description": "Search, sortable columns, a row menu, clickable rows, and pagination wired together the way AdminsPage does it. Sort a column or change page and watch the URL.",
+      "description": "Search, sortable columns, a row menu, clickable rows, and pagination wired together. Sort a column or change page and watch the URL.",
       "searchCriteria": "Name, email",
       "menuLabel": "Actions for this row",
       "opened": "Opened {name}",

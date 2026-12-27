@@ -2,6 +2,7 @@ import type { TranslatedText, TranslatedTextPatch } from "../api/types";
 import { format, text } from "../i18n";
 import {
   CONTENT_LANGUAGES,
+  DEFAULT_CONTENT_LANGUAGE,
   defaultContentLanguageOf,
 } from "./content-languages";
 
@@ -25,6 +26,11 @@ export const toTranslatedTextFormValue = (
   Object.fromEntries(
     languages.map((language) => [language, translationOf(value, language)]),
   );
+
+export const pickTranslation = (
+  value: TranslatedText | null | undefined,
+  language: string = DEFAULT_CONTENT_LANGUAGE,
+): string => translationOf(value, language);
 
 export const isTranslationFilled = (
   value: TranslatedText | null | undefined,

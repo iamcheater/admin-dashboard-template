@@ -1,9 +1,11 @@
 import { clearSession, getToken } from "../auth/session";
 import { format, text } from "../i18n";
+import { ACTIVE_LANGUAGE } from "../lib/language";
 import {
   ABORT_ERROR_NAME,
   DEFAULT_API_BASE_URL,
   HTTP_STATUS,
+  LANGUAGE_HEADER,
 } from "./constants";
 
 export const API_BASE_URL: string =
@@ -26,11 +28,20 @@ export const isAbortCause = (cause: unknown): boolean =>
   cause !== null &&
   (cause as { name?: unknown }).name === ABORT_ERROR_NAME;
 
+interface SuccessBody<T> {
+  success: true;
+  data: T;
+}
+
+interface ErrorBody {
+  message?: string;
+  errors?: { field: string; message: string }[];
+}
+
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   anonymous?: boolean;
-  verifiesPassword?: boolean;
   signal?: AbortSignal;
 }
 
@@ -42,11 +53,12 @@ export async function request<T>(
     method = "GET",
     body,
     anonymous = false,
-    verifiesPassword = false,
     signal,
   } = options;
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = {
+    [LANGUAGE_HEADER]: ACTIVE_LANGUAGE,
+  };
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
   if (!anonymous) {
@@ -67,11 +79,7 @@ export async function request<T>(
     throw new ApiError(HTTP_STATUS.NETWORK_FAILURE, text.api.unreachable);
   }
 
-  if (
-    response.status === HTTP_STATUS.UNAUTHORIZED &&
-    !anonymous &&
-    !verifiesPassword
-  ) {
+  if (response.status === HTTP_STATUS.UNAUTHORIZED && !anonymous) {
     const message = (await readErrorMessage(response)) || text.api.sessionEnded;
 
     clearSession();
@@ -85,18 +93,17 @@ export async function request<T>(
   if (response.status === HTTP_STATUS.NO_CONTENT) return undefined as T;
 
   const rawBody = await response.text();
-  return (rawBody ? JSON.parse(rawBody) : undefined) as T;
+  if (!rawBody) return undefined as T;
+
+  return (JSON.parse(rawBody) as SuccessBody<T>).data;
 }
 
 async function readErrorMessage(response: Response): Promise<string> {
   try {
-    const payload = (await response.json()) as {
-      message?: string | string[];
-      error?: string;
-    };
+    const { message, errors } = (await response.json()) as ErrorBody;
 
-    if (Array.isArray(payload.message)) return payload.message.join(". ");
-    return payload.message ?? payload.error ?? response.statusText;
+    if (errors?.length) return errors.map((error) => error.message).join(" ");
+    return message ?? response.statusText;
   } catch {
     return (
       response.statusText ||

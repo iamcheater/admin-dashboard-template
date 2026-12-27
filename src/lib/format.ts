@@ -95,11 +95,5 @@ export const formatDate = (iso: string | null): string => {
   return date ? formatPattern(text.format.longDate, date) : text.common.empty;
 };
 
-export const formatAdminRole = (
-  user: AdminUserDto | null,
-  isSuperAdmin: boolean,
-): string => {
-  if (isSuperAdmin) return text.common.superAdmin;
-  if (!user) return text.common.empty;
-  return user.role?.name ?? ADMIN_ROLE_LABELS[user.adminRole];
-};
+export const formatAdminRole = (user: AdminUserDto | null): string =>
+  user ? ADMIN_ROLE_LABELS[user.role] : text.common.empty;

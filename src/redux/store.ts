@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { uploadMedia } from "./actions/media";
 import adminsReducer from "./features/admins";
 import authReducer from "./features/auth";
+import contactRequestsReducer from "./features/contact-requests";
+import exampleContentReducer from "./features/example-content";
 import mediaReducer from "./features/media";
 import { listenerMiddleware } from "./listeners";
 
@@ -10,6 +12,8 @@ const store = configureStore({
   reducer: {
     adminsReducer,
     authReducer,
+    contactRequestsReducer,
+    exampleContentReducer,
     mediaReducer,
   },
   middleware: (getDefaultMiddleware) =>

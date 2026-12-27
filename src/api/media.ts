@@ -12,7 +12,7 @@ export interface PresignUploadBody {
 export type UploadProgressListener = (fraction: number) => void;
 
 export const presignUpload = (body: PresignUploadBody, signal?: AbortSignal) =>
-  request<PresignedUploadDto>("/media/presign", {
+  request<PresignedUploadDto>("/uploads/presign", {
     method: "POST",
     body,
     signal,

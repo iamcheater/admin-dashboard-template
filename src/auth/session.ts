@@ -1,11 +1,10 @@
-import type { Permission } from "../api/types";
+import { ADMIN_ROLE, type AdminRole } from "../api/types";
 import { MILLISECONDS_PER_SECOND } from "../lib/constants";
 import { JWT_PAYLOAD_SEGMENT_INDEX, TOKEN_STORAGE_KEY } from "./constants";
 
 export interface TokenClaims {
-  sub: string;
-  isSuperAdmin: boolean;
-  permissions: Permission[];
+  sub: number;
+  role: AdminRole;
   exp?: number;
 }
 
@@ -23,6 +22,9 @@ export function clearSession(): void {
   localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
+const isAdminRole = (value: unknown): value is AdminRole =>
+  Object.values(ADMIN_ROLE).some((role) => role === value);
+
 export function decodeToken(token: string): TokenClaims | null {
   const payload = token.split(".")[JWT_PAYLOAD_SEGMENT_INDEX];
   if (!payload) return null;
@@ -31,12 +33,13 @@ export function decodeToken(token: string): TokenClaims | null {
     const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
     const claims = JSON.parse(json) as Partial<TokenClaims>;
 
-    if (typeof claims.sub !== "string") return null;
+    if (typeof claims.sub !== "number" || !isAdminRole(claims.role)) {
+      return null;
+    }
 
     return {
       sub: claims.sub,
-      isSuperAdmin: claims.isSuperAdmin === true,
-      permissions: Array.isArray(claims.permissions) ? claims.permissions : [],
+      role: claims.role,
       exp: typeof claims.exp === "number" ? claims.exp : undefined,
     };
   } catch {
@@ -61,10 +64,5 @@ export function restoreClaims(): TokenClaims | null {
   return claims;
 }
 
-export const grants = (
-  claims: TokenClaims | null,
-  permission: Permission,
-): boolean => {
-  if (!claims) return false;
-  return claims.isSuperAdmin || claims.permissions.includes(permission);
-};
+export const isSuperAdmin = (claims: TokenClaims | null): boolean =>
+  claims?.role === ADMIN_ROLE.SUPER_ADMIN;

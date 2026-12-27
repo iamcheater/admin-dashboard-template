@@ -1,15 +1,13 @@
-import type { Permission } from "../api/types";
 import type { TokenClaims } from "../auth/session";
-import { grants } from "../auth/session";
+import { isSuperAdmin } from "../auth/session";
 import { text } from "../i18n";
 import { PATHNAMES } from "../lib/constants";
-import { AdminsIcon, DashboardIcon } from "./icons";
+import { AdminsIcon, DashboardIcon, ImageIcon, UserIcon } from "./icons";
 
 export interface NavItem {
   to: string;
   label: string;
   Icon: (props: { className?: string }) => React.ReactElement;
-  permission?: Permission;
   superAdminOnly?: boolean;
 }
 
@@ -18,8 +16,7 @@ export const canAccessNavItem = (
   item: NavItem,
 ): boolean => {
   if (!claims) return false;
-  if (item.superAdminOnly) return claims.isSuperAdmin;
-  return item.permission === undefined || grants(claims, item.permission);
+  return !item.superAdminOnly || isSuperAdmin(claims);
 };
 
 export interface NavSection {
@@ -35,6 +32,26 @@ export const NAV_SECTIONS: NavSection[] = [
         to: PATHNAMES.DASHBOARD,
         label: text.nav.items.dashboard,
         Icon: DashboardIcon,
+      },
+    ],
+  },
+  {
+    heading: text.nav.sections.content,
+    items: [
+      {
+        to: PATHNAMES.EXAMPLE_CONTENT,
+        label: text.nav.items.exampleContent,
+        Icon: ImageIcon,
+      },
+    ],
+  },
+  {
+    heading: text.nav.sections.requests,
+    items: [
+      {
+        to: PATHNAMES.CONTACT_REQUESTS,
+        label: text.nav.items.contactRequests,
+        Icon: UserIcon,
       },
     ],
   },

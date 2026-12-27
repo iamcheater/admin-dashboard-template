@@ -10,7 +10,6 @@
     "creating": "Creating…",
     "loading": "Loading…",
     "signedIn": "Signed in",
-    "superAdmin": "Super admin",
     "restoringSession": "Restoring session…",
     "logoAlt": "Admin Dashboard",
     "dialog": "Dialog",
@@ -45,14 +44,9 @@
     "unreadableToken": "The API returned a token this app cannot read."
   },
   "domain": {
-    "permissions": {
-      "ADMINS_INVITE": "Invite admins",
-      "ADMINS_MANAGE": "Manage admins",
-      "ROLES_MANAGE": "Manage roles"
-    },
     "adminRoles": {
-      "ADMIN": "Admin",
-      "MANAGER": "Manager"
+      "admin": "Admin",
+      "super_admin": "Super admin"
     }
   },
   "format": {
@@ -99,7 +93,8 @@
   "validation": {
     "required": "This field is required.",
     "email": "Enter a valid email address.",
-    "tooLong": "Use at most {count} characters."
+    "tooLong": "Use at most {count} characters.",
+    "wholeNumber": "Enter a whole number from {min} to {max}."
   },
   "contentLanguages": {
     "hy": "Armenian",
@@ -163,10 +158,14 @@
     "close": "Close navigation",
     "sections": {
       "overview": "Overview",
+      "content": "Content",
+      "requests": "Requests",
       "administration": "Administration"
     },
     "items": {
       "dashboard": "Dashboard",
+      "exampleContent": "Example content",
+      "contactRequests": "Contact requests",
       "admins": "Admins"
     }
   },
@@ -184,11 +183,9 @@
   },
   "guards": {
     "notAvailableTitle": "Not available",
-    "missingPermissionLead": "Your role does not include",
-    "missingPermissionTail": ". Ask the super admin to change your role, then sign in again — permissions are read from your token when you sign in.",
     "superAdminOnly": "This screen is available to the super admin only.",
     "welcomeTitle": "Welcome",
-    "noPermissions": "Your account has no access to any screen yet. Ask the super admin to change your role, then sign in again."
+    "noPermissions": "Your account has no access to any screen yet. Ask the super admin for access."
   },
   "login": {
     "title": "Sign in",
@@ -215,7 +212,7 @@
     "missingToken": "This link is missing its token. Request a new reset email.",
     "invalidToken": "This link is invalid or has expired. Request a new one.",
     "requestNewLink": "Request a new link",
-    "done": "Your password is set. Every other session was signed out. Sign in with your new password.",
+    "done": "Your password is set. Sign in with your new password.",
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
     "submit": "Save password",
@@ -229,11 +226,11 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
-    "changed": "Password changed. Every other session was signed out; this one stays open.",
+    "changed": "Password changed.",
     "failed": "Could not change the password.",
     "personalInformation": "Personal information",
     "accountSecurity": "Account security",
-    "fullName": "Full name",
+    "name": "Full name",
     "editName": "Edit full name",
     "nameChanged": "Your name was updated.",
     "nameFailed": "Could not update your name.",
@@ -263,10 +260,8 @@
     "invite": {
       "title": "Add admin",
       "email": "Email",
-      "fullName": "Full name",
+      "name": "Full name",
       "password": "Password",
-      "role": "Role",
-      "roleHint": "Pick the access level this admin starts with.",
       "submit": "Create admin",
       "done": "Created {email}. Share the password over a secure channel.",
       "failed": "Could not create the admin."
@@ -277,13 +272,6 @@
       "submit": "Delete",
       "done": "{name} was deleted.",
       "failed": "Could not delete the admin."
-    },
-    "changeRole": {
-      "title": "Change this admin’s role?",
-      "description": "{name} will become {role}. This takes effect immediately and signs them out of every session.",
-      "submit": "Change role",
-      "done": "{name}’s role is now {role}.",
-      "failed": "Could not change the admin’s role."
     }
   },
   "datePicker": {
@@ -307,5 +295,78 @@
     "title": "Dashboard",
     "description": "Your workspace overview.",
     "placeholder": "Nothing here yet. Replace this page with your first screen."
+  },
+  "exampleContent": {
+    "title": "Example content",
+    "description": "Items shown on the website. Copy this screen for a real feature, then remove it.",
+    "searchCriteria": "Title",
+    "newItem": "+ New item",
+    "empty": "No items yet.",
+    "emptyFiltered": "No items match “{search}”.",
+    "columns": {
+      "title": "Title",
+      "position": "Position",
+      "status": "Status",
+      "updated": "Updated"
+    },
+    "active": "Visible",
+    "inactive": "Hidden",
+    "edit": "Edit item",
+    "delete": "Delete item",
+    "form": {
+      "createTitle": "New item",
+      "editTitle": "Edit item",
+      "title": "Title",
+      "description": "Description",
+      "image": "Image",
+      "position": "Position",
+      "positionHint": "Lower numbers come first.",
+      "isActive": "Show on the website",
+      "created": "The item was created.",
+      "updated": "The item was saved.",
+      "failed": "Could not save the item."
+    },
+    "remove": {
+      "title": "Delete this item?",
+      "description": "“{title}” and its image will be deleted. This cannot be undone.",
+      "submit": "Delete",
+      "done": "“{title}” was deleted.",
+      "failed": "Could not delete the item."
+    }
+  },
+  "contactRequests": {
+    "title": "Contact requests",
+    "description": "Messages sent from the website’s contact form.",
+    "searchCriteria": "Name, phone, email, message, or #number",
+    "empty": "No requests yet.",
+    "emptyFiltered": "No requests match these filters.",
+    "columns": {
+      "name": "Name",
+      "phone": "Phone",
+      "message": "Message",
+      "created": "Received"
+    },
+    "language": "Language",
+    "allLanguages": "All languages",
+    "dateRange": "Received",
+    "open": "Open the request from {name}",
+    "delete": "Delete request",
+    "details": {
+      "title": "Request #{id}",
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email",
+      "language": "Language",
+      "page": "Page",
+      "created": "Received",
+      "message": "Message"
+    },
+    "remove": {
+      "title": "Delete this request?",
+      "description": "The request from {name} will be deleted. This cannot be undone.",
+      "submit": "Delete",
+      "done": "The request was deleted.",
+      "failed": "Could not delete the request."
+    }
   }
 }

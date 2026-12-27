@@ -21,7 +21,7 @@ const prop = (name: string, value: string) =>
 
 const fakeUpload = createFakeUpload();
 const failingUpload = createFakeUpload({ fails: true });
-const coverLimits = MEDIA_LIMITS[UPLOAD_PURPOSE.COVER];
+const coverLimits = MEDIA_LIMITS[UPLOAD_PURPOSE.EXAMPLE_IMAGE];
 
 export function MediaPage() {
   const [coverKey, setCoverKey] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export function MediaPage() {
               value={avatarKey}
               onChange={setAvatarKey}
               upload={fakeUpload}
-              limits={MEDIA_LIMITS[UPLOAD_PURPOSE.AVATAR]}
+              limits={MEDIA_LIMITS[UPLOAD_PURPOSE.EXAMPLE_IMAGE]}
               aspect={IMAGE_UPLOAD_ASPECT.SQUARE}
             />
           </ShowcaseSample>

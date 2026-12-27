@@ -11,7 +11,9 @@ import {
 import { Loading } from "./components/ui";
 import { AccountPage } from "./pages/AccountPage";
 import { AdminsPage } from "./pages/AdminsPage";
+import { ContactRequestsPage } from "./pages/ContactRequestsPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ExampleContentPage } from "./pages/ExampleContentPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
@@ -58,6 +60,16 @@ export default function App() {
               <Route index element={<LandingRedirect />} />
 
               <Route path={PATHNAMES.DASHBOARD} element={<DashboardPage />} />
+
+              <Route
+                path={PATHNAMES.EXAMPLE_CONTENT}
+                element={<ExampleContentPage />}
+              />
+
+              <Route
+                path={PATHNAMES.CONTACT_REQUESTS}
+                element={<ContactRequestsPage />}
+              />
 
               <Route
                 path={PATHNAMES.ADMINS}

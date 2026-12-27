@@ -13,8 +13,12 @@ the same change — never leave them out of step.
 
 A starting point for an internal admin dashboard. It ships the shell (sidebar, layout,
 guards), the design system (SCSS tokens, mixins, primitives), the data layer (API client,
-Redux Toolkit), and one complete feature — admin identity and access — as the reference
-implementation every new screen copies.
+Redux Toolkit), admin identity and access, and two screens to copy: **Example content**
+(create, edit, delete, translated text, image) and **Contact requests** (a read-only list
+with filters and a detail panel).
+
+It works against `backend-template` out of the box. That backend is the authority for
+every shape in `src/api/`.
 
 | Route                     | Gate             | Page                 |
 | ------------------------- | ---------------- | -------------------- |
@@ -22,11 +26,13 @@ implementation every new screen copies.
 | `/forgot-password`        | public           | `ForgotPasswordPage` |
 | `/reset-password?token=…` | public           | `ResetPasswordPage`  |
 | `/dashboard`              | signed in        | `DashboardPage`      |
+| `/example-content`        | signed in        | `ExampleContentPage` |
+| `/contact-requests`       | signed in        | `ContactRequestsPage` |
 | `/admins`                 | super admin only | `AdminsPage`         |
 | `/account`                | signed in        | `AccountPage`        |
 
 `/` is `LandingRedirect`: it sends the admin to the first `NAV_SECTIONS` entry their token
-grants, so nav order decides the landing screen. An admin with no matching entry gets a
+allows, so nav order decides the landing screen. An admin with no matching entry gets a
 message, not a redirect loop. Any unknown path inside the shell redirects to `/`.
 
 `/reset-password` is reached from a link the backend emails
@@ -60,20 +66,28 @@ used to" is not a reason. The tokens and mixins in `src/styles/` are the design 
 npm run dev       # Vite dev server on http://localhost:5173
 npm run build     # tsc -b && vite build — this is the typecheck
 npm run lint      # eslint .
+npm test          # vitest run; one file: npm test -- src/api/client.test.ts
 npm run preview   # serve the built bundle
 ```
 
-There is **no test suite and no test runner**. `npm run build` and `npm run lint` are the
-only automated checks, and both must pass before work is declared done. A lint pass alone
-proves nothing — the type errors live in `tsc -b`. For behaviour, run the app against a
-backend (or a stub that returns the same status codes) and exercise the flow you changed.
+`npm run build`, `npm run lint`, and `npm test` must all pass before work is declared done.
+A lint pass alone proves nothing — the type errors live in `tsc -b`. The tests are few on
+purpose: they cover the logic that breaks silently (the API client, the session token,
+translated-text patches, pagination, and the two dictionaries matching). Add one, next to
+the file it tests (`*.test.ts`), when you add logic of that kind. There are no component or
+browser tests: for behaviour, run the app against the backend and exercise the flow you
+changed.
 
 ## Running against a backend
 
-The app expects the IAM endpoints in `src/api/iam.ts` (`/auth/login`, `/auth/me`,
-`/auth/forgot-password`, `/auth/reset-password`, `/auth/reset-password/check`,
-`/auth/change-password`, `/admins`) and a JWT whose payload carries `sub`,
-`isSuperAdmin`, `permissions`, and `exp`.
+Run `backend-template` (port 3060). The app uses its `/admin` routes for sign-in, the
+account, password reset, and admin accounts (`src/api/iam.ts`), and a JWT whose payload
+carries `sub` (a number), `role` (`admin` or `super_admin`), and `exp`.
+
+Every success body is `{ success, data }`; `request()` returns `data`. Every request sends
+`x-language` with the admin UI language, so error messages and reset emails match it. Lists
+take `page`, `take`, and `order`, and return `{ data, meta }` with `meta.itemCount` and
+`meta.pageCount`.
 
 Configuration follows the shared env convention. `.env.example` is committed and lists
 every key; `.env.local`, `.env.develop`, and `.env.prod` always exist, are copied from
@@ -89,7 +103,7 @@ files in the same change.
 | `VITE_CONTENT_LANGUAGES`      | the website's content languages, comma-separated (`hy,en,ru`); one tab each in `TranslatedTextField`; `hy,en,ru` if unset |
 | `VITE_DEFAULT_CONTENT_LANGUAGE` | the content language that can be required and opens first; the first listed if unset or not listed |
 
-It falls back to `http://localhost:3000` (`api/constants.ts`), so a missing `.env.local`
+It falls back to `http://localhost:3060` (`api/constants.ts`), so a missing `.env.local`
 fails silently against the default rather than loudly. Anything `VITE_`-prefixed is
 inlined into the bundle at **build** time and is therefore public — never put a secret
 there, and changing it means rebuilding, not restarting.
@@ -99,7 +113,7 @@ the request before it is sent and the app reports "Cannot reach the API" — the
 message as a backend that is down. Check the console for the CORS error first.
 
 Image uploads need a second CORS rule: the storage bucket must allow `PUT` (with a
-`Content-Type` header) from this origin. Without it, `POST /media/presign` succeeds and
+`Content-Type` header) from this origin. Without it, `POST /uploads/presign` succeeds and
 the upload itself fails with "Cannot reach the file storage", again with the real cause
 only in the console.
 
@@ -116,7 +130,7 @@ redeploying.
 survive a reload. Vercel serves real files from `dist/` before applying the rewrite, so
 assets are unaffected.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `npm ci`, `npm run lint`, and
+GitHub Actions (`.github/workflows/ci.yml`) runs `npm ci`, `npm run lint`, `npm test`, and
 `npm run build` on every pull request and on pushes to `main` and `develop`. It checks;
 Vercel deploys.
 
@@ -148,48 +162,37 @@ Nothing else may call `fetch` or `XMLHttpRequest`.
 | `method`, `body`   | `body` is JSON-encoded; omit it for `GET`                                |
 | `signal`           | pass `thunkAPI.signal` through so a superseded request is really aborted |
 | `anonymous`        | send no token; a 401 is an ordinary error (login, password reset)         |
-| `verifiesPassword` | the endpoint answers a wrong password with 401; do **not** end the session |
 
 A 401 on any other authenticated request means the session is over: `request()` clears
 the token and throws an `ApiError` with `endsSession: true`. That flag — not the status —
-is what the rest of the app reacts to. When you add an endpoint that re-checks a password
-and replies 401 on a mismatch, it must pass `verifiesPassword: true`, or a typo signs the
-admin out.
+is what the rest of the app reacts to. An endpoint that re-checks a password must answer a
+mismatch with 400, as `PATCH /admin/me/password` does, or a typo signs the admin out.
 
 ### 2. One `src/api/` module per backend module; nothing else builds a URL
 
-Each file in `src/api/` mirrors one backend module (`iam.ts` today). Thunks import a
+Each file in `src/api/` mirrors one backend module (`iam.ts` covers the backend's admin
+modules). Thunks import a
 named function from it; nothing outside `src/api/` ever sees a path, a method, or a query
 string. When the backend adds a route, it gets a function in the matching file.
 
 Query objects are typed interfaces (`AdminsQuery`) built with `toQueryString`, which
-drops `undefined` and `""`. Request bodies are named interfaces (`InviteAdminBody`) that
+drops `undefined` and `""`. Request bodies are named interfaces (`CreateAdminBody`) that
 the thunk reuses as its argument type.
 
 ### 3. `src/api/types.ts` and `src/api/constants.ts` are the contract, written by hand
 
-This repo is a template and a component kit, not one product's frontend. It has no
-backend of its own, so a shape in `src/api/` is one of two kinds:
-
-- **Mirrored:** the reference feature's IAM shapes (`AdminUserDto`, `PERMISSIONS`, the
-  first four `FIELD_LIMITS`, …) follow the backend this template was built against.
-- **Reference:** a shape a kit component is built for (`TranslatedText`,
-  `TranslatedTextPatch`, `contentTitleMax`, `contentTextMax`, …) is the template's own
-  proposal. Add one freely when a component needs it. Do not wait for a backend contract.
-
-**A project that adopts the template turns both kinds into mirrors of its own backend.**
-When it adopts a component, it checks that the component's shapes and limits match its
-backend's DTO, enum, or validator, and fixes whichever side is wrong. From then on, a
-backend change and its mirror change in the same PR. The repos deploy independently, so
-there is no shared package and no generated client. What lives here:
+The backend DTOs are the authority. When one changes, its mirror here changes in the same
+piece of work. The repos deploy independently, so there is no shared package and no
+generated client. A shape only the kit needs, with no backend behind it yet, is a proposal:
+check it against the backend's DTO when you build the endpoint. What lives here:
 
 - DTOs and payloads (`AdminUserDto`, `PaginatedDto<T>`, `TranslatedText`, …) in `types.ts`
-- enums as `as const` arrays or objects plus a derived type: `PERMISSIONS`/`Permission`,
-  `ADMIN_ROLES`/`AdminRole`, `ADMINS_SORT_BY`/`AdminsSortBy`
+- enums as `as const` arrays or objects plus a derived type: `ADMIN_ROLE`/`AdminRole`,
+  `SUBMISSION_LANGUAGES`/`SubmissionLanguage`
 - validator limits in `FIELD_LIMITS` — use them for `maxLength` and client-side checks
 
 All of them shape the UI only. The backend stays the authority. Enum labels are views onto
-`text.domain` (`ADMIN_ROLE_LABELS`, `PERMISSION_LABELS`), so the copy stays in the dictionaries.
+`text.domain` (`ADMIN_ROLE_LABELS`), so the copy stays in the dictionaries.
 
 ### 4. Permission checks here are UX, never security
 
@@ -199,18 +202,17 @@ a control — the backend's guards are. Never write a check whose failure mode i
 could see something they shouldn't"; if hiding it is all that stands between a user and
 the data, the endpoint is wrong and that is a backend change.
 
-Permissions come from the **JWT claims**, not from `GET /auth/me`: the backend freezes
-them into the token at login. Read them through `grants(claims, permission)` only.
-`isSuperAdmin` bypasses every permission, on both sides.
+The role comes from the **JWT claims**, not from `GET /admin/me`. Read it through
+`isSuperAdmin(claims)` only. There are two roles, `admin` and `super_admin`; an account's
+role is fixed when it is created, so changing one means deleting and recreating it.
 
 Gate a screen the way its backend controller is gated — check the controller, do not
 guess:
 
-| Backend guard                       | Route wrapper                       | Nav entry                    |
-| ----------------------------------- | ----------------------------------- | ---------------------------- |
-| `@RequirePermissions(X)`            | `<RequirePermission permission={X}>` | `permission: X`              |
-| `SuperAdminGuard`                   | `<RequireSuperAdmin>`               | `superAdminOnly: true`       |
-| JWT only                            | none (inside `RequireAuth`)         | neither                      |
+| Backend guard                     | Route wrapper               | Nav entry              |
+| --------------------------------- | --------------------------- | ---------------------- |
+| `@Roles(AdminRole.SUPER_ADMIN)`   | `<RequireSuperAdmin>`       | `superAdminOnly: true` |
+| `RolesGuard` without `@Roles`     | none (inside `RequireAuth`) | neither                |
 
 The route and the nav entry must name the same gate. When they disagree, the sidebar
 offers a link to a screen that refuses to open. A page behind a guard does not re-check
@@ -227,7 +229,7 @@ other concern already has a home:
 | an API call                                    | `src/redux/actions/`  |
 | state shape, loading flags                     | `src/redux/features/` |
 | dates, passwords, toasts, formatting, labels   | `src/lib/`            |
-| the token, JWT decode, `grants()`              | `src/auth/`           |
+| the token, JWT decode, `isSuperAdmin()`        | `src/auth/`           |
 | URL-param state, positioning, debounce         | `src/hooks/`          |
 | anything reused and visual                     | `src/components/`     |
 
@@ -294,7 +296,7 @@ the `constants.ts` of the directory that owns it:
 | `auth/constants.ts`       | storage key, token segment index                              |
 | `lib/constants.ts`        | `PATHNAMES`, URL param names, time units, toast durations, regexes, sort order |
 | `components/constants.ts` | icon geometry, asset paths, gaps, keyboard keys, modal sizes   |
-| `pages/constants.ts`      | page sizes, default sorts, column widths, dialog names         |
+| `pages/constants.ts`      | page sizes, column widths, dialog names         |
 
 Closed sets of string values (`ADMIN_DIALOG`, `MODAL_SIZE`, `AUTH_BACKGROUND_TYPE`) are
 `as const` objects with a derived union type, and props and state use that type — never a
@@ -369,11 +371,11 @@ design is wrong.
 The token lives in a module variable in `auth/session.ts`, mirrored into `localStorage`,
 **not** in the store — so `request()` can read it synchronously and the raw JWT never
 lands in DevTools. `redux/features/auth.ts` holds the React-facing mirror: `claims`
-(authorization, decoded from the JWT, what `grants()` reads) and `user` (an `AdminUserDto`
+(authorization, decoded from the JWT, what `isSuperAdmin()` reads) and `user` (an `AdminUserDto`
 for display). Do not conflate them.
 
 ```
-LoginPage → dispatch(login).unwrap() → POST /auth/login
+LoginPage → dispatch(login).unwrap() → POST /admin/login
   → decodeToken()        claims come from the JWT payload, base64url-decoded in-app
   → setSession()         module variable + localStorage
   → login.fulfilled      the slice stores claims
@@ -458,8 +460,8 @@ toast) in a reducer — persistence belongs in `auth/session.ts`, which thunks c
 
 **Mutations do not hand-patch records in state:** call the thunk, then refetch the list
 (`AdminsPage` bumps a `reloadCount` that sits in the list effect's dependencies). The one
-exception is the signed-in admin's own `user`/`claims`, which `updateAccount` and
-`changePassword` replace wholesale from the response.
+exception is the signed-in admin's own `user`, which `updateAccount` replaces wholesale
+from the response.
 
 ### URL state
 
@@ -473,7 +475,8 @@ state, so every list view is linkable and survives a reload:
 | `useSortParams`       | `sortBy` + `sortOrder`; pass the backend's allowed values so a hand-edited URL falls back to the default instead of earning a 400 |
 | `useSelectionParam`   | one selected id (for a side panel or detail view)          |
 
-`Table` reads the same sort params, so a column is sortable by setting `sortable: true` and
+No backend list sorts by column yet (they take `order` only), so only the showcase uses
+this. `Table` reads the same sort params, so a column is sortable by setting `sortable: true` and
 using the backend's sort value as its `key`. `Pagination` clamps an out-of-range `page`.
 
 ### Forms
@@ -530,7 +533,7 @@ the key, never the file. `ImageUpload` uploads the file itself and calls `onChan
 when storage accepts it, or `onChange(null)` on Remove:
 
 ```tsx
-const uploadCover = useMediaUpload(UPLOAD_PURPOSE.COVER);
+const uploadCover = useMediaUpload(UPLOAD_PURPOSE.EXAMPLE_IMAGE);
 const isUploading = useAppSelector((state) => state.mediaReducer.uploadsInProgress > 0);
 
 <Controller
@@ -545,7 +548,7 @@ const isUploading = useAppSelector((state) => state.mediaReducer.uploadsInProgre
       onChange={field.onChange}
       onBlur={field.onBlur}
       upload={uploadCover}
-      limits={MEDIA_LIMITS[UPLOAD_PURPOSE.COVER]}
+      limits={MEDIA_LIMITS[UPLOAD_PURPOSE.EXAMPLE_IMAGE]}
       previewSrc={record.coverUrl ?? undefined}
       error={fieldState.isTouched ? fieldState.error?.message : undefined}
     />
@@ -587,10 +590,11 @@ src/
   App.tsx                  router: every route and its gate, the ToastContainer
   i18n/  en.json hy.json index.ts  every user-facing string, per language; `text` + `format`
   api/
-    client.ts              the only fetch(); token, ApiError, 401 → endsSession
+    client.ts              the only fetch(); token, unwraps data, ApiError, 401 → endsSession
     types.ts               hand-mirrored DTOs and enums
     constants.ts           HTTP_STATUS, FIELD_LIMITS, UPLOAD_PURPOSE, MEDIA_LIMITS, default base URL
-    iam.ts media.ts        one file per backend module; media.ts also holds uploadToStorage
+    iam.ts media.ts example-content.ts contact-requests.ts
+                           one file per backend module; media.ts also holds uploadToStorage
   redux/
     store.ts               configureStore, RootState, useAppDispatch/useAppSelector
     provider.tsx           <Providers>
@@ -598,7 +602,7 @@ src/
     types.ts               RejectValue, toRejectValue, isRejectValue
     features/<domain>.ts   createSlice: state shape + explicit addCase triples
     actions/<domain>.ts    createAsyncThunk over src/api/
-  auth/   session.ts constants.ts      token outside React, JWT decode, grants()
+  auth/   session.ts constants.ts      token outside React, JWT decode, isSuperAdmin()
   components/
     AppLayout Sidebar PageHeader guards nav nav-context     the shell
     AuthScreen                                              card shell for signed-out screens
@@ -624,34 +628,33 @@ from `src/redux/` or a request function is not a primitive — it is a page sect
 belongs next to the page. (The shell — `Sidebar`, `guards` — is the one place that reads
 the store.)
 
-The kit includes pieces the reference feature does not use yet — `MultiDropdown`,
-`DatePicker` (date range filter via `PageActions.dateFilter`), `SidePanel`, `PopUp`,
-`RowMenu` (via `Table.menu`), `TruncatedText`, `PageViewToggle`, `TranslatedTextField`,
-`ImageUpload`. Reach for them before writing a new one.
+The kit includes pieces the reference screens do not use yet — `MultiDropdown`,
+sortable columns (`useSortParams`), `PopUp`, `RowMenu` (via `Table.menu`), and
+`PageViewToggle`. Reach for them before writing a new one.
 
 ## Adding a screen
 
-Using a hypothetical `drivers` backend module with `GET /drivers` behind
-`@RequirePermissions(DRIVERS_VIEW)`:
+Using a hypothetical `drivers` backend module with `GET /drivers`. For content the admin
+edits, copy the **Example content** files at each step; for form submissions, copy
+**Contact requests**. Delete the example once a real screen replaces it.
 
-1. **API** — `src/api/drivers.ts` with the endpoint functions; DTOs, enums, sort values,
-   and any new `FIELD_LIMITS` in `api/types.ts` / `api/constants.ts`; add the permission to
-   `PERMISSIONS` and its label to `text.domain.permissions`.
+1. **API** — `src/api/drivers.ts` with the endpoint functions; DTOs, enums, and any new
+   `FIELD_LIMITS` in `api/types.ts` / `api/constants.ts`.
 
    ```ts
-   export interface DriversQuery { page?: number; limit?: number; search?: string; sortBy?: DriversSortBy; sortOrder?: SortOrder }
+   export interface DriversQuery extends PageQuery { search?: string }
    export const listDrivers = (query: DriversQuery, signal?: AbortSignal) =>
      request<PaginatedDto<DriverDto>>(`/drivers${toQueryString({ ...query })}`, { signal });
    ```
 
 2. **Thunks** — `redux/actions/drivers.ts`, one `createAsyncThunk` per call, typed
    `<Returned, Arg, { rejectValue: RejectValue }>`, `signal` passed through for reads.
-3. **Slice** — `redux/features/drivers.ts` modelled on `features/admins.ts`: list, meta,
+3. **Slice** — `redux/features/drivers.ts` modelled on `features/example-content.ts`: list, meta,
    `listError`, one loading flag per thunk, all three cases, `meta.aborted` guard on the
    list. Register it in `store.ts` as `driversReducer`.
-4. **Page** — `pages/DriversPage.tsx` modelled on `AdminsPage`: `PageHeader`,
+4. **Page** — `pages/DriversPage.tsx` modelled on `ExampleContentPage`: `PageHeader`,
    `PageActions`, `Table`, `Pagination`, modals keyed by a `DRIVER_DIALOG` const in
-   `pages/constants.ts`, page size and default sort there too. Copy under `text.drivers`.
+   `pages/constants.ts`, page size there too. Copy under `text.drivers`.
    Column widths must add up to less than 100% (`ADMINS_COLUMN_WIDTH` leaves about 10%)
    when the table has `actions` or `menu` — at 100% the actions column gets no room and
    the row menu disappears.
@@ -661,7 +664,7 @@ Using a hypothetical `drivers` backend module with `GET /drivers` behind
    and its label under `text.nav.items`.
 7. **Styles** — a `_drivers.scss` partial only if the kit's classes are not enough, `@use`d
    from `main.scss`.
-8. `npm run build && npm run lint`, then exercise the screen against the backend.
+8. `npm run build && npm run lint && npm test`, then exercise the screen against the backend.
 
 ## The showcase (`src/presentation-data/`)
 
@@ -717,7 +720,7 @@ the same change (`COLOR_TOKEN_GROUPS` and `SCALE_TOKENS` list what the tokens pa
 
 ## Comments
 
-**Do not write comments.** No inline comments, no trailing comments, no JSDoc, no file or
+**Do not write comments** (`local/no-comments` fails the lint). No inline comments, no trailing comments, no JSDoc, no file or
 class docblocks, no section banners, no commented-out code — in `.ts`, `.tsx`, and `.scss`
 alike. Say it in the code instead: rename the thing, extract the function, add a named
 constant, let the types carry it. Reasoning that does not fit in code goes in the PR
@@ -733,7 +736,6 @@ an `eslint-disable` directive, the `/// <reference types="vite/client" />` in
 
 - [ ] No `fetch` outside `api/client.ts` (and no `XMLHttpRequest` outside
       `uploadToStorage`); no URL, method, or query string outside `src/api/`
-- [ ] A new endpoint that answers a wrong password with 401 passes `verifiesPassword`
 - [ ] Backend DTO / enum / validator changes mirrored in `src/api/` in the same PR; a
       component's reference shapes checked against the project's backend when adopted
 - [ ] Route gate and nav gate both match the backend controller's guard
@@ -755,4 +757,4 @@ an `eslint-disable` directive, the `/// <reference types="vite/client" />` in
       scrolls horizontally
 - [ ] No new dependency or `eslint-disable` without a reason in the PR
 - [ ] No comments; no dead code, dead partials, or unused dictionary keys left behind
-- [ ] `npm run build` and `npm run lint` pass
+- [ ] `npm run build`, `npm run lint`, and `npm test` pass
