@@ -1,7 +1,8 @@
+@use "sass:math";
 @use "variables" as v;
 @use "mixins" as m;
 
-$image-upload-landscape-ratio: 16 / 9;
+$image-upload-landscape-ratio: math.div(16, 9);
 $image-upload-landscape-max-width: 560px;
 $image-upload-square-size: 200px;
 $image-upload-panel-width: 240px;
