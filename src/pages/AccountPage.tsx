@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FIELD_LIMITS } from "../api/constants";
 import { CustomSkeleton } from "../components/CustomSkeleton";
+import { LanguageToggle } from "../components/LanguageToggle";
 import { Modal } from "../components/Modal";
 import { PageHeader } from "../components/PageHeader";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { EditIcon, LockIcon, LogoutIcon } from "../components/icons";
 import { Alert, Button, PasswordField, TextField } from "../components/ui";
 import { text } from "../i18n";
@@ -195,6 +197,28 @@ export function AccountPage() {
               </div>
               <div className="account__fact-value">
                 {formatDate(user.createdAt)}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel__header">
+            <h2 className="panel__title">{text.account.preferences}</h2>
+          </div>
+
+          <div className="panel__body account__facts">
+            <div className="account__fact">
+              <div className="account__fact-label">{text.theme.label}</div>
+              <div className="account__fact-value account__fact-value--control">
+                <ThemeToggle />
+              </div>
+            </div>
+
+            <div className="account__fact">
+              <div className="account__fact-label">{text.language.label}</div>
+              <div className="account__fact-value account__fact-value--control">
+                <LanguageToggle />
               </div>
             </div>
           </div>

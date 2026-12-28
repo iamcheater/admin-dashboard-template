@@ -10,7 +10,7 @@ const LANGUAGE_OPTIONS = [
 export function LanguageToggle() {
   return (
     <div
-      className="sidebar-toggle"
+      className="option-toggle"
       role="group"
       aria-label={text.language.label}
     >
@@ -19,7 +19,7 @@ export function LanguageToggle() {
           key={value}
           type="button"
           lang={value}
-          className={`sidebar-toggle__option${value === ACTIVE_LANGUAGE ? " is-active" : ""}`}
+          className={`option-toggle__option${value === ACTIVE_LANGUAGE ? " is-active" : ""}`}
           aria-pressed={value === ACTIVE_LANGUAGE}
           onClick={() => setLanguage(value)}
         >

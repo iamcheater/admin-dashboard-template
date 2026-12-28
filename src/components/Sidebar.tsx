@@ -4,7 +4,7 @@ import { PATHNAMES } from "../lib/constants";
 import { formatAdminRole } from "../lib/format";
 import { presentationNavSections } from "../presentation-data/nav";
 import { useAppSelector } from "../redux/store";
-import { EditIcon } from "./icons";
+import { SettingsIcon } from "./icons";
 import { LanguageToggle } from "./LanguageToggle";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -61,10 +61,12 @@ export function Sidebar({
         )}
       </nav>
 
-      <div className="sidebar__preferences">
-        <ThemeToggle />
-        <LanguageToggle />
-      </div>
+      {!claims && (
+        <div className="sidebar__preferences">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
+      )}
 
       {claims && (
         <div className="sidebar__footer">
@@ -89,7 +91,7 @@ export function Sidebar({
             tabIndex={-1}
             aria-hidden
           >
-            <EditIcon />
+            <SettingsIcon />
           </NavLink>
         </div>
       )}

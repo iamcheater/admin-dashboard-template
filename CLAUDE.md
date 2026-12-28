@@ -29,7 +29,7 @@ every shape in `src/api/`.
 | `/example-content`        | signed in        | `ExampleContentPage` |
 | `/contact-requests`       | signed in        | `ContactRequestsPage` |
 | `/admins`                 | super admin only | `AdminsPage`         |
-| `/account`                | signed in        | `AccountPage`        |
+| `/account`                | signed in        | `AccountPage`: name, email, role, theme, language, password, sign out. Anything admins configure for themselves goes here |
 
 `/` is `LandingRedirect`: it sends the admin to the first `NAV_SECTIONS` entry their token
 allows, so nav order decides the landing screen. An admin with no matching entry gets a
@@ -280,7 +280,7 @@ first day of the week and 12/24-hour clock are `LANGUAGE_CONVENTIONS` in
 **Language** is owned by `lib/language.ts`, outside React like the theme. It is fixed for
 the page's lifetime: `ACTIVE_LANGUAGE` is read once at startup from
 `ADMIN_LANGUAGE_STORAGE_KEY`, then `VITE_DEFAULT_ADMIN_LANGUAGE`, then `en`, and `text` is
-a plain module export of that dictionary. The sidebar's `LanguageToggle` saves the choice
+a plain module export of that dictionary. `LanguageToggle` on the Account settings page saves the choice
 and reloads the page — that is why no component needs to re-render on a language change.
 `startLanguage()` in `main.tsx` sets `<html lang>`. Adding a language means a dictionary,
 an `ADMIN_LANGUAGE` entry, its `LANGUAGE_CONVENTIONS`, a toggle option, and a font that
@@ -335,8 +335,8 @@ chunk so production never ships it (see **The showcase**).
 - SCSS variables for compile-time values; CSS custom properties for anything that changes
   between light and dark, because the theme switches at runtime.
 - **Theme:** `lib/theme.ts` owns it, outside React like the token: it starts from the OS
-  (`prefers-color-scheme`) and follows it until the admin picks one in the sidebar's
-  `ThemeToggle`; that choice is saved under `THEME_STORAGE_KEY` and wins from then on.
+  (`prefers-color-scheme`) and follows it until the admin picks one with
+  `ThemeToggle` on the Account settings page; that choice is saved under `THEME_STORAGE_KEY` and wins from then on.
   The theme is the `data-theme` attribute on `<html>`, set by `startTheme()` in
   `main.tsx`; `_tokens.scss` emits the dark map for `[data-theme="dark"]`, plus an
   `m.prefers-dark` fallback for the moment before the script runs. Components read it
@@ -686,6 +686,9 @@ sections: a living catalogue of the kit, rendered inside the shell next to the s
   as one `<style>` element (the only place colour is set at runtime, and only here). The
   picks persist in `localStorage` until reset, and the page prints the matching lines to
   paste into `_variables.scss`.
+
+The sidebar shows the theme and language switches only to signed-out visitors, so the
+showcase can be tried in both.
 
 Nothing in the showcase calls the API, and its routes sit outside `RequireAuth`, so it
 works with no backend. While it exists, `/` lands a signed-out visitor on the **Welcome**

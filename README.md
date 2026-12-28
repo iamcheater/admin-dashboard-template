@@ -14,7 +14,7 @@ themes.
 - **App shell:** a responsive sidebar that only shows what the admin's role allows, a
   light/dark switch that starts from the OS setting, an English/Armenian switch (dates
   included), and route guards that explain instead of showing a blank 403.
-- **Working screens:** `/admins`, `/account`, `/example-content` (translated text, image
+- **Working screens:** `/admins`, `/account` (personal details, theme, language, password), `/example-content` (translated text, image
   upload, create, edit, delete), and `/contact-requests` (the website's form submissions,
   with filters and a detail panel). Copy the last two when you build a new screen.
 - **A component kit:** buttons, fields, dropdowns, a date picker, tables, modals, side
@@ -34,7 +34,7 @@ npm run dev
 Open http://localhost:5173. With no backend running, you land on the showcase's
 **Welcome** page, a short version of this file with links into every section. The
 sidebar's **Auth screens**, **Components**, and **Foundations** sections show what the
-kit looks like and how it behaves. Use the switch at the bottom of the sidebar to see
+kit looks like and how it behaves. While signed out, use the switch at the bottom of the sidebar to see
 both themes, and the **Brand playground** to try your own colours.
 
 ## 2. Start a new project from it

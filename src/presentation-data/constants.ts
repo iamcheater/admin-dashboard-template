@@ -107,6 +107,7 @@ export const COLOR_TOKEN_GROUPS = {
     "sidebar-fg-strong",
     "sidebar-muted",
     "sidebar-active-bg",
+    "sidebar-active-fg",
     "sidebar-divider",
     "sidebar-heading",
   ],

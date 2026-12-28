@@ -1,7 +1,7 @@
 @use "variables" as v;
 @use "mixins" as m;
 
-.sidebar-toggle {
+.option-toggle {
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -36,7 +36,7 @@
 
     &.is-active {
       background: m.token("sidebar-active-bg");
-      color: m.token("accent");
+      color: m.token("sidebar-active-fg");
     }
 
     @include m.reduced-motion {

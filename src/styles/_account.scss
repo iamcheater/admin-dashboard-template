@@ -87,6 +87,15 @@
     overflow-wrap: anywhere;
   }
 
+  &__fact-value--control {
+    width: 100%;
+    max-width: 260px;
+
+    > * {
+      flex: 1;
+    }
+  }
+
   &__role {
     display: inline-flex;
     align-items: center;

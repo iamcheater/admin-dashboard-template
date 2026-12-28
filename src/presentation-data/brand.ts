@@ -82,6 +82,7 @@ const tokensFor = (key: BrandKey, base: Rgb, isDark: boolean): TokenValues => {
         "accent-fg": readableOn(color),
         "accent-soft": soft,
         "sidebar-active-bg": soft,
+        "sidebar-active-fg": toHex(isDark ? color : hover),
       };
     case "success":
       return { success: toHex(color), "success-soft": soft };
